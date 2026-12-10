@@ -1,0 +1,55 @@
+[project]
+name = "food-inflation"
+version = "1.0.0"
+description = "Food Inflation Tracker: Stats SA CPI and the PMBEJD Household Affordability Index in a Microsoft Fabric lakehouse"
+readme = "README.md"
+authors = [{ name = "Ziyanda Hadebe" }]
+requires-python = ">=3.12,<3.13"
+# Runtime dependencies are kept small on purpose: this package is also built as a wheel
+# and attached to a Fabric Environment, where PySpark and Delta are already provided.
+dependencies = [
+    "httpx==0.29.0",
+    "matplotlib==3.11.2",
+    "openpyxl==3.1.5",
+    "pandas==2.3.3",
+    "pyarrow==26.0.1",
+    "pypdf==7.3.1",
+    "python-dotenv==1.2.4",
+]
+
+[project.scripts]
+food-inflation = "food_inflation.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+# Local stand-in for the Fabric Spark runtime (Fabric ships its own PySpark and Delta).
+spark = [
+    "delta-spark==4.4.1",
+    "pyspark==4.2.0",
+]
+
+[tool.uv]
+default-groups = ["dev", "spark"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["fabric/notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "spark: needs a local Spark session with Delta (Java 17+)",
+    "network: calls a live public website (deselect with -m 'not network')",
+]
+addopts = "-m 'not network'"

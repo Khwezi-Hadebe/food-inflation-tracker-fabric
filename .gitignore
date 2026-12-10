@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Local Spark / Delta
+.ivy2/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Local lakehouse (downloaded PDFs, raw CSVs and Delta tables are rebuilt by `make pipeline`)
+lakehouse/
+
+# Generated outputs (rebuilt by `make workbook`)
+outputs/*.xlsx
+outputs/*.csv
+
+# Secrets
+.env
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

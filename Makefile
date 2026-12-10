@@ -1,0 +1,26 @@
+# Food Inflation Tracker: common commands. Run `make help` for the list.
+
+.PHONY: help setup paths test lint format clean
+
+help:  ## Show this help
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
+
+setup:  ## Create the Python 3.12 venv and install pinned dependencies (incl. local PySpark)
+	uv sync
+
+paths:  ## Show where the local lakehouse lives
+	uv run food-inflation paths
+
+test:  ## Run the test suite (offline)
+	uv run pytest
+
+lint:  ## Check lint rules and formatting
+	uv run ruff check .
+	uv run ruff format --check .
+
+format:  ## Auto-fix lint issues and format the code
+	uv run ruff check --fix .
+	uv run ruff format .
+
+clean:  ## Remove caches (keeps downloaded data and the local lakehouse)
+	rm -rf .pytest_cache .ruff_cache dist
