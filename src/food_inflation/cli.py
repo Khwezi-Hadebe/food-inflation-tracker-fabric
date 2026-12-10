@@ -6,6 +6,8 @@ import argparse
 import logging
 
 from food_inflation.config import Settings, load_settings
+from food_inflation.ingest.cpi import download_cpi
+from food_inflation.ingest.pmbejd import ingest_pmbejd
 
 log = logging.getLogger("food_inflation")
 
@@ -18,8 +20,15 @@ def cmd_paths(settings: Settings) -> None:
     print(f"Start month    : {settings.start_month:%Y-%m}")
 
 
+def cmd_ingest(settings: Settings) -> None:
+    """Download both sources into the lakehouse Files/raw area."""
+    download_cpi(settings.lakehouse, settings.start_month)
+    ingest_pmbejd(settings.lakehouse, settings.start_month, settings.download_delay_seconds)
+
+
 COMMANDS = {
     "paths": cmd_paths,
+    "ingest": cmd_ingest,
 }
 
 
@@ -28,6 +37,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("command", choices=sorted(COMMANDS))
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     COMMANDS[args.command](load_settings())
 
 

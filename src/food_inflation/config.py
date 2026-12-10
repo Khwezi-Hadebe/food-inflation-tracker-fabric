@@ -25,9 +25,10 @@ FABRIC_MOUNT = Path("/lakehouse/default")
 
 # Stats SA CPI, as republished by the OECD SDMX API (Stats SA's own site blocks scripted
 # downloads). Headline CPI (_T) and food and non-alcoholic beverages (CP01), index 2015=100.
+# The COICOP 2018 dataflow is the current one; the older COICOP 1999 flow stops at Dec 2024.
 OECD_CPI_URL = (
     "https://sdmx.oecd.org/public/rest/data/"
-    "OECD.SDD.TPS,DSD_PRICES@DF_PRICES_ALL,1.0/ZAF.M.N.CPI.IX._T+CP01.N._Z"
+    "OECD.SDD.TPS,DSD_PRICES_COICOP2018@DF_PRICES_C2018_ALL,1.0/ZAF.M.N.CPI.IX._T+CP01.N._Z"
 )
 
 # PMBEJD publishes one Household Affordability Index PDF per month on this page.
