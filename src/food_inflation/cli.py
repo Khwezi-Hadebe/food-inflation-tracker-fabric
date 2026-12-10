@@ -5,9 +5,14 @@ from __future__ import annotations
 import argparse
 import logging
 
-from food_inflation.config import Settings, load_settings
+import pandas as pd
+
+from food_inflation.budget.scenarios import build_inputs
+from food_inflation.budget.workbook import build_workbook
+from food_inflation.config import OUTPUT_DIR, WORKBOOK_NAME, Settings, load_settings
 from food_inflation.ingest.cpi import download_cpi
 from food_inflation.ingest.pmbejd import ingest_pmbejd
+from food_inflation.theme import write_powerbi_theme
 
 log = logging.getLogger("food_inflation")
 
@@ -38,10 +43,26 @@ def cmd_pipeline(settings: Settings) -> None:
         spark.stop()
 
 
+def cmd_workbook(settings: Settings) -> None:
+    """Generate the Excel what-if workbook from the gold CSV exports."""
+    exports = settings.lakehouse.export_dir()
+    fact = pd.read_csv(exports / "gold_fact_food_inflation.csv")
+    forecast = pd.read_csv(exports / "gold_forecast.csv")
+    target = build_workbook(build_inputs(fact, forecast), OUTPUT_DIR / WORKBOOK_NAME)
+    log.info("Saved %s", target)
+
+
+def cmd_theme(settings: Settings) -> None:
+    """Write the Power BI report theme JSON from theme/tokens.json."""
+    log.info("Saved %s", write_powerbi_theme())
+
+
 COMMANDS = {
     "paths": cmd_paths,
     "ingest": cmd_ingest,
     "pipeline": cmd_pipeline,
+    "workbook": cmd_workbook,
+    "theme": cmd_theme,
 }
 
 

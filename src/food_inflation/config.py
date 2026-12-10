@@ -22,6 +22,8 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FABRIC_MOUNT = Path("/lakehouse/default")
+OUTPUT_DIR = PROJECT_ROOT / "outputs"
+WORKBOOK_NAME = "household_food_budget_what_if.xlsx"
 
 # Stats SA CPI, as republished by the OECD SDMX API (Stats SA's own site blocks scripted
 # downloads). Headline CPI (_T) and food and non-alcoholic beverages (CP01), index 2015=100.

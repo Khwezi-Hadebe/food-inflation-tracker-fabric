@@ -1,7 +1,7 @@
 # Food Inflation Tracker (Microsoft Fabric)
 
-> Status: ingestion, the medallion pipeline and the forecast are done. The Fabric notebooks,
-> DAX model and Excel what-if workbook are added in the next milestones.
+> Status: pipeline, forecast, Fabric notebooks, DAX model and Excel what-if workbook are done.
+> Findings and charts come in the final milestone.
 
 I am building a small food inflation tracker for South Africa that puts two views of food
 prices side by side:
@@ -53,6 +53,22 @@ The forecast is Holt's linear trend method on the log of each series, with the t
 weights picked by grid search. It is small and explainable on purpose. A 12-month holdout
 backtest compares it with a naive "carry on at the average step" baseline.
 
+## Fabric and Power BI
+
+The Fabric side lives in [`fabric/`](fabric/README.md): five notebooks in Fabric's Git source
+format that call the same package functions, the DAX measures, and a Power BI theme generated
+from the palette tokens. [`docs/semantic_model.md`](docs/semantic_model.md) describes the Direct
+Lake model and [`docs/report_build_guide.md`](docs/report_build_guide.md) builds the report page
+by page.
+
+## Excel what-if workbook
+
+`outputs/household_food_budget_what_if.xlsx` is generated from the gold tables. Change the
+orange cells on Inputs (household size, income, other costs, a Low/Base/High/Custom food
+inflation scenario) and the Projection, results cards and Sensitivity grid recalculate with
+live Excel formulas over named cells. The scenarios come from the data: the lowest basket YoY in
+the last two years, the forecast, and the 2022 peak.
+
 ## Tech stack
 
 | Layer | Tool |
@@ -72,6 +88,8 @@ make setup    # create .venv with pinned dependencies
 make test     # offline tests (HTTP is mocked)
 make ingest   # download CPI and about 75 PMBEJD PDFs into lakehouse/Files/raw
 make pipeline # bronze -> silver -> gold Delta tables and forecast, with local Spark
+make workbook # regenerate the Excel what-if workbook from the gold exports
+make wheel    # build the package wheel for a Fabric Environment
 make test-live  # optional: check both live sources still return what the parser expects
 ```
 
@@ -84,5 +102,5 @@ into `.ivy2/` inside the project.
 - [x] Skeleton, tooling, palette tokens
 - [x] Download Stats SA CPI and PMBEJD PDFs, parse the basket cost
 - [x] Bronze, silver and gold Delta tables with PySpark, plus a forecast
-- [ ] Fabric notebooks, DAX measures, report build guide, Excel what-if workbook
+- [x] Fabric notebooks, DAX measures, report build guide, Excel what-if workbook
 - [ ] Findings, charts and final write-up

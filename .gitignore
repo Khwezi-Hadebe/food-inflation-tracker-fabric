@@ -17,9 +17,9 @@ derby.log
 # Local lakehouse (downloaded PDFs, raw CSVs and Delta tables are rebuilt by `make pipeline`)
 lakehouse/
 
-# Generated outputs (rebuilt by `make workbook`)
-outputs/*.xlsx
+# The what-if workbook in outputs/ is small and committed on purpose; scratch files are not.
 outputs/*.csv
+outputs/~$*
 
 # Secrets
 .env

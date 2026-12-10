@@ -1,0 +1,99 @@
+{
+  "name": "Food Inflation Tracker (mint, purple, mango)",
+  "dataColors": [
+    "#FF9F1C",
+    "#3D2C6B",
+    "#7A68B3",
+    "#FFD08A",
+    "#BFE8D6",
+    "#5E5878"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1E1838",
+  "tableAccent": "#FF9F1C",
+  "good": "#7A68B3",
+  "neutral": "#5E5878",
+  "bad": "#C2410C",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 14,
+      "color": "#3D2C6B"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#3D2C6B"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#5E5878"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 28,
+      "color": "#3D2C6B"
+    }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#E8F7F0"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    },
+    "*": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 8
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#BFE8D6"
+              }
+            },
+            "radius": 14
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#7A68B3"
+              }
+            },
+            "transparency": 85
+          }
+        ],
+        "padding": [
+          {
+            "top": 12,
+            "bottom": 12,
+            "left": 14,
+            "right": 14
+          }
+        ]
+      }
+    }
+  }
+}

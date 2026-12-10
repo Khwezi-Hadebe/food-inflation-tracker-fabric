@@ -1,6 +1,6 @@
 # Food Inflation Tracker: common commands. Run `make help` for the list.
 
-.PHONY: help setup paths ingest pipeline test test-live lint format clean
+.PHONY: help setup paths ingest pipeline workbook theme all wheel test test-live lint format clean
 
 help:  ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -16,6 +16,17 @@ ingest:  ## Download Stats SA CPI and the PMBEJD reports into lakehouse/Files/ra
 
 pipeline:  ## Build bronze, silver and gold Delta tables plus the forecast with local Spark
 	uv run food-inflation pipeline
+
+workbook:  ## Generate outputs/household_food_budget_what_if.xlsx from the gold exports
+	uv run food-inflation workbook
+
+theme:  ## Regenerate the Power BI theme (fabric/report/theme.json) from theme/tokens.json
+	uv run food-inflation theme
+
+all: ingest pipeline workbook  ## Download, build every table and regenerate the workbook
+
+wheel:  ## Build the package wheel to attach to a Fabric Environment
+	uv build --wheel
 
 test:  ## Run the test suite (offline; Spark tests need Java 17+)
 	uv run pytest

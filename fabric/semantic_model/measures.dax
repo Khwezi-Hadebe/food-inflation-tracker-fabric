@@ -1,0 +1,206 @@
+// Food Inflation Tracker: DAX for the Direct Lake semantic model on lh_food_inflation.
+//
+// Model tables (renamed from the lakehouse tables when the model is created):
+//   'Fact Food Inflation'  <- gold_fact_food_inflation   (one row per month)
+//   'Forecast'             <- gold_forecast              (one row per series per future month)
+//   'Forecast Metrics'     <- gold_forecast_metrics      (one row per series)
+//   'Date'                 <- gold_dim_date              (one row per month, contiguous)
+//
+// Relationships (single direction, Date filters facts):
+//   'Date'[month] 1 --> * 'Fact Food Inflation'[month]
+//   'Date'[month] 1 --> * 'Forecast'[month]
+//
+// Growth columns in the lakehouse are fractions (0.045 = 4.5%). Format percentage measures as
+// "0.0%" in the model. Put all measures in a '_Measures' display folder table.
+//
+// 'Date' has one row per month, so it is not marked as a date table and the measures avoid
+// DATEADD. YoY and MoM shift the month explicitly with EDATE, the same way the lakehouse uses a
+// calendar-month self-join. At year level they compare the last month of each year.
+
+// ---------------------------------------------------------------------------------------------
+// Basket (PMBEJD Household Affordability Index)
+// ---------------------------------------------------------------------------------------------
+
+// Average, not sum, so a year or quarter shows the average monthly basket cost.
+Basket Cost =
+AVERAGE ( 'Fact Food Inflation'[basket_cost_zar] )
+
+Latest Basket Month =
+CALCULATE (
+    MAX ( 'Fact Food Inflation'[month] ),
+    REMOVEFILTERS ( 'Date' ),
+    NOT ISBLANK ( 'Fact Food Inflation'[basket_cost_zar] )
+)
+
+Latest Basket Cost =
+VAR LatestMonth = [Latest Basket Month]
+RETURN
+    CALCULATE ( [Basket Cost], REMOVEFILTERS ( 'Date' ), 'Date'[month] = LatestMonth )
+
+First Basket Cost =
+VAR FirstMonth =
+    CALCULATE (
+        MIN ( 'Fact Food Inflation'[month] ),
+        REMOVEFILTERS ( 'Date' ),
+        NOT ISBLANK ( 'Fact Food Inflation'[basket_cost_zar] )
+    )
+RETURN
+    CALCULATE ( [Basket Cost], REMOVEFILTERS ( 'Date' ), 'Date'[month] = FirstMonth )
+
+Basket Change Since Sept 2020 % =
+DIVIDE ( [Latest Basket Cost], [First Basket Cost] ) - 1
+
+Basket YoY % =
+VAR CurrentMonth = MAX ( 'Date'[month] )
+VAR CurrentCost = [Basket Cost]
+VAR PriorCost =
+    CALCULATE ( [Basket Cost], REMOVEFILTERS ( 'Date' ), 'Date'[month] = EDATE ( CurrentMonth, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( CurrentCost ) && NOT ISBLANK ( PriorCost ), DIVIDE ( CurrentCost - PriorCost, PriorCost ) )
+
+Basket MoM % =
+VAR CurrentMonth = MAX ( 'Date'[month] )
+VAR CurrentCost = [Basket Cost]
+VAR PriorCost =
+    CALCULATE ( [Basket Cost], REMOVEFILTERS ( 'Date' ), 'Date'[month] = EDATE ( CurrentMonth, -1 ) )
+RETURN
+    IF ( NOT ISBLANK ( CurrentCost ) && NOT ISBLANK ( PriorCost ), DIVIDE ( CurrentCost - PriorCost, PriorCost ) )
+
+Latest Basket YoY % =
+VAR LatestMonth = [Latest Basket Month]
+RETURN
+    CALCULATE ( [Basket YoY %], REMOVEFILTERS ( 'Date' ), 'Date'[month] = LatestMonth )
+
+// What the basket would cost if it had risen exactly with official food CPI since Sept 2020.
+Basket If CPI Food =
+AVERAGE ( 'Fact Food Inflation'[basket_if_cpi_food_zar] )
+
+Basket Above CPI Benchmark =
+IF ( NOT ISBLANK ( [Basket Cost] ), [Basket Cost] - [Basket If CPI Food] )
+
+// The National Minimum Wage was R30,23 per hour from 1 March 2026 (PMBEJD, Nov 2026 report).
+NMW Hourly Rate =
+30.23
+
+Hours Of NMW Work For Basket =
+DIVIDE ( [Latest Basket Cost], [NMW Hourly Rate] )
+
+// ---------------------------------------------------------------------------------------------
+// Stats SA CPI
+// ---------------------------------------------------------------------------------------------
+
+CPI Food Index =
+AVERAGE ( 'Fact Food Inflation'[cpi_food_index] )
+
+CPI Headline Index =
+AVERAGE ( 'Fact Food Inflation'[cpi_headline_index] )
+
+CPI Food YoY % =
+VAR CurrentMonth = MAX ( 'Date'[month] )
+VAR CurrentIndex = [CPI Food Index]
+VAR PriorIndex =
+    CALCULATE ( [CPI Food Index], REMOVEFILTERS ( 'Date' ), 'Date'[month] = EDATE ( CurrentMonth, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( CurrentIndex ) && NOT ISBLANK ( PriorIndex ), DIVIDE ( CurrentIndex - PriorIndex, PriorIndex ) )
+
+CPI Headline YoY % =
+VAR CurrentMonth = MAX ( 'Date'[month] )
+VAR CurrentIndex = [CPI Headline Index]
+VAR PriorIndex =
+    CALCULATE ( [CPI Headline Index], REMOVEFILTERS ( 'Date' ), 'Date'[month] = EDATE ( CurrentMonth, -12 ) )
+RETURN
+    IF ( NOT ISBLANK ( CurrentIndex ) && NOT ISBLANK ( PriorIndex ), DIVIDE ( CurrentIndex - PriorIndex, PriorIndex ) )
+
+Latest CPI Month =
+CALCULATE (
+    MAX ( 'Fact Food Inflation'[month] ),
+    REMOVEFILTERS ( 'Date' ),
+    NOT ISBLANK ( 'Fact Food Inflation'[cpi_food_index] )
+)
+
+Latest CPI Food YoY % =
+VAR LatestMonth = [Latest CPI Month]
+RETURN
+    CALCULATE ( [CPI Food YoY %], REMOVEFILTERS ( 'Date' ), 'Date'[month] = LatestMonth )
+
+// Positive: the low-income basket rose faster than official food inflation.
+Basket vs CPI Food Gap (pp) =
+[Basket YoY %] - [CPI Food YoY %]
+
+// ---------------------------------------------------------------------------------------------
+// Forecast
+// ---------------------------------------------------------------------------------------------
+
+Forecast Basket =
+CALCULATE ( AVERAGE ( 'Forecast'[forecast] ), 'Forecast'[series] = "basket_cost_zar" )
+
+Forecast Basket Lower 80 =
+CALCULATE ( AVERAGE ( 'Forecast'[lower_80] ), 'Forecast'[series] = "basket_cost_zar" )
+
+Forecast Basket Upper 80 =
+CALCULATE ( AVERAGE ( 'Forecast'[upper_80] ), 'Forecast'[series] = "basket_cost_zar" )
+
+// One continuous line: actuals where they exist, forecast after the last actual month.
+Basket Actual Or Forecast =
+IF ( NOT ISBLANK ( [Basket Cost] ), [Basket Cost], [Forecast Basket] )
+
+Forecast CPI Food Index =
+CALCULATE ( AVERAGE ( 'Forecast'[forecast] ), 'Forecast'[series] = "cpi_food_index" )
+
+Forecast Basket YoY In 12 Months % =
+VAR LastForecastMonth = CALCULATE ( MAX ( 'Forecast'[month] ), REMOVEFILTERS ( 'Date' ) )
+RETURN
+    CALCULATE (
+        MAX ( 'Forecast'[implied_yoy] ),
+        REMOVEFILTERS ( 'Date' ),
+        'Forecast'[series] = "basket_cost_zar",
+        'Forecast'[month] = LastForecastMonth
+    )
+
+Holt Holdout MAPE % =
+CALCULATE ( AVERAGE ( 'Forecast Metrics'[holt_mape] ), 'Forecast Metrics'[series] = "basket_cost_zar" )
+
+Drift Holdout MAPE % =
+CALCULATE ( AVERAGE ( 'Forecast Metrics'[drift_mape] ), 'Forecast Metrics'[series] = "basket_cost_zar" )
+
+// ---------------------------------------------------------------------------------------------
+// Household what-if (Power BI numeric range parameters)
+// Create with Modeling > New parameter > Numeric range. Power BI generates these tables:
+// ---------------------------------------------------------------------------------------------
+
+// Calculated table
+Food Inflation Scenario =
+GENERATESERIES ( 0, 0.20, 0.005 )
+
+Food Inflation Scenario Value =
+SELECTEDVALUE ( 'Food Inflation Scenario'[Value], 0.05 )
+
+// Calculated table
+Household Size =
+GENERATESERIES ( 1, 10, 1 )
+
+Household Size Value =
+SELECTEDVALUE ( 'Household Size'[Value], 4 )
+
+// Calculated table
+Monthly Income =
+GENERATESERIES ( 2000, 30000, 250 )
+
+Monthly Income Value =
+SELECTEDVALUE ( 'Monthly Income'[Value], 5078.64 )
+
+// The PMBEJD basket feeds a family of seven; scale by head count.
+Household Food Cost Today =
+[Latest Basket Cost] * [Household Size Value] / 7
+
+Household Food Cost In 12 Months =
+[Household Food Cost Today] * ( 1 + [Food Inflation Scenario Value] )
+
+Extra Food Cost Per Month =
+[Household Food Cost In 12 Months] - [Household Food Cost Today]
+
+Food Share Of Income In 12 Months % =
+DIVIDE ( [Household Food Cost In 12 Months], [Monthly Income Value] )
+
+Money Left After Food In 12 Months =
+[Monthly Income Value] - [Household Food Cost In 12 Months]
