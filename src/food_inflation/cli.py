@@ -9,7 +9,9 @@ import pandas as pd
 
 from food_inflation.budget.scenarios import build_inputs
 from food_inflation.budget.workbook import build_workbook
-from food_inflation.config import OUTPUT_DIR, WORKBOOK_NAME, Settings, load_settings
+from food_inflation.charts import build_all
+from food_inflation.config import DOCS_DIR, OUTPUT_DIR, WORKBOOK_NAME, Settings, load_settings
+from food_inflation.findings import compute_findings, render_markdown
 from food_inflation.ingest.cpi import download_cpi
 from food_inflation.ingest.pmbejd import ingest_pmbejd
 from food_inflation.theme import write_powerbi_theme
@@ -57,12 +59,26 @@ def cmd_theme(settings: Settings) -> None:
     log.info("Saved %s", write_powerbi_theme())
 
 
+def cmd_report(settings: Settings) -> None:
+    """Regenerate docs/findings.md and the README charts from the gold exports."""
+    exports = settings.lakehouse.export_dir()
+    fact = pd.read_csv(exports / "gold_fact_food_inflation.csv")
+    forecast = pd.read_csv(exports / "gold_forecast.csv")
+    metrics = pd.read_csv(exports / "gold_forecast_metrics.csv")
+    findings_path = DOCS_DIR / "findings.md"
+    findings_path.write_text(render_markdown(compute_findings(fact, metrics)), encoding="utf-8")
+    log.info("Saved %s", findings_path)
+    for chart in build_all(fact, forecast, DOCS_DIR / "images"):
+        log.info("Saved %s", chart)
+
+
 COMMANDS = {
     "paths": cmd_paths,
     "ingest": cmd_ingest,
     "pipeline": cmd_pipeline,
     "workbook": cmd_workbook,
     "theme": cmd_theme,
+    "report": cmd_report,
 }
 
 

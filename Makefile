@@ -1,6 +1,6 @@
 # Food Inflation Tracker: common commands. Run `make help` for the list.
 
-.PHONY: help setup paths ingest pipeline workbook theme all wheel test test-live lint format clean
+.PHONY: help setup paths ingest pipeline workbook report theme all wheel test test-live lint format clean
 
 help:  ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -20,10 +20,13 @@ pipeline:  ## Build bronze, silver and gold Delta tables plus the forecast with 
 workbook:  ## Generate outputs/household_food_budget_what_if.xlsx from the gold exports
 	uv run food-inflation workbook
 
+report:  ## Regenerate docs/findings.md and the README charts from the gold exports
+	uv run food-inflation report
+
 theme:  ## Regenerate the Power BI theme (fabric/report/theme.json) from theme/tokens.json
 	uv run food-inflation theme
 
-all: ingest pipeline workbook  ## Download, build every table and regenerate the workbook
+all: ingest pipeline workbook report  ## Download, build every table, regenerate workbook and findings
 
 wheel:  ## Build the package wheel to attach to a Fabric Environment
 	uv build --wheel

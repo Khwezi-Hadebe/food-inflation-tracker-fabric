@@ -23,6 +23,7 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FABRIC_MOUNT = Path("/lakehouse/default")
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
+DOCS_DIR = PROJECT_ROOT / "docs"
 WORKBOOK_NAME = "household_food_budget_what_if.xlsx"
 
 # Stats SA CPI, as republished by the OECD SDMX API (Stats SA's own site blocks scripted
