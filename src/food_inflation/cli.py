@@ -26,9 +26,22 @@ def cmd_ingest(settings: Settings) -> None:
     ingest_pmbejd(settings.lakehouse, settings.start_month, settings.download_delay_seconds)
 
 
+def cmd_pipeline(settings: Settings) -> None:
+    """Build the bronze, silver and gold Delta tables and the forecast with local Spark."""
+    from food_inflation.pipeline import run_all
+    from food_inflation.spark_session import local_spark
+
+    spark = local_spark()
+    try:
+        run_all(spark, settings.lakehouse)
+    finally:
+        spark.stop()
+
+
 COMMANDS = {
     "paths": cmd_paths,
     "ingest": cmd_ingest,
+    "pipeline": cmd_pipeline,
 }
 
 

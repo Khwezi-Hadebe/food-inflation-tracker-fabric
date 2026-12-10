@@ -1,7 +1,7 @@
 # Food Inflation Tracker (Microsoft Fabric)
 
-> Status: ingestion done. The lakehouse pipeline, the forecast and the Excel what-if workbook
-> are added in the next milestones.
+> Status: ingestion, the medallion pipeline and the forecast are done. The Fabric notebooks,
+> DAX model and Excel what-if workbook are added in the next milestones.
 
 I am building a small food inflation tracker for South Africa that puts two views of food
 prices side by side:
@@ -33,6 +33,26 @@ Two things I learned while building the ingestion:
   me cross-check reports against each other, and it showed that PMBEJD revised September 2020
   from R3 783,16 to R3 856,34 in later reports.
 
+## Lakehouse tables
+
+| Layer | Table | Grain | Notes |
+| --- | --- | --- | --- |
+| Bronze | `bronze_cpi_raw` | one row per SDMX observation | all strings, plus `_source` and `_ingested_at` |
+| Bronze | `bronze_pmbejd_basket_points` | one row per (report, month mentioned) | all strings |
+| Silver | `silver_cpi_monthly` | month x series (`headline`, `food`) | typed with `try_cast`, de-duplicated |
+| Silver | `silver_food_basket_monthly` | month | latest report wins; keeps first published value and revision |
+| Gold | `gold_fact_food_inflation` | month | both CPI indices, basket cost, MoM and YoY, gap, CPI-food benchmark |
+| Gold | `gold_forecast` | series x future month | Holt forecast, 80% band, implied YoY |
+| Gold | `gold_forecast_metrics` | series | 12-month holdout MAPE for Holt and a drift baseline |
+| Gold | `gold_dim_date` | month | contiguous calendar over actuals and forecast |
+
+Growth rates are stored as fractions (0.045 = 4.5%). YoY and MoM use a self-join on calendar
+month rather than `lag()`, so a missing month gives a null instead of a wrong comparison.
+
+The forecast is Holt's linear trend method on the log of each series, with the two smoothing
+weights picked by grid search. It is small and explainable on purpose. A 12-month holdout
+backtest compares it with a naive "carry on at the average step" baseline.
+
 ## Tech stack
 
 | Layer | Tool |
@@ -51,16 +71,18 @@ Prerequisites: [uv](https://docs.astral.sh/uv/) and Java 17 or newer (for local 
 make setup    # create .venv with pinned dependencies
 make test     # offline tests (HTTP is mocked)
 make ingest   # download CPI and about 75 PMBEJD PDFs into lakehouse/Files/raw
+make pipeline # bronze -> silver -> gold Delta tables and forecast, with local Spark
 make test-live  # optional: check both live sources still return what the parser expects
 ```
 
-`lakehouse/` is git-ignored. It mirrors a Fabric lakehouse with `Files/` (raw downloads) and
-`Tables/` (Delta tables, from the next milestone).
+`lakehouse/` is git-ignored. It mirrors a Fabric lakehouse with `Files/` (raw downloads and
+CSV exports) and `Tables/` (Delta tables). The first `make pipeline` downloads the Delta jars
+into `.ivy2/` inside the project.
 
 ## Roadmap
 
 - [x] Skeleton, tooling, palette tokens
 - [x] Download Stats SA CPI and PMBEJD PDFs, parse the basket cost
-- [ ] Bronze, silver and gold Delta tables with PySpark, plus a forecast
+- [x] Bronze, silver and gold Delta tables with PySpark, plus a forecast
 - [ ] Fabric notebooks, DAX measures, report build guide, Excel what-if workbook
 - [ ] Findings, charts and final write-up

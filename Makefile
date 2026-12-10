@@ -1,6 +1,6 @@
 # Food Inflation Tracker: common commands. Run `make help` for the list.
 
-.PHONY: help setup paths ingest test test-live lint format clean
+.PHONY: help setup paths ingest pipeline test test-live lint format clean
 
 help:  ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -14,7 +14,10 @@ paths:  ## Show where the local lakehouse lives
 ingest:  ## Download Stats SA CPI and the PMBEJD reports into lakehouse/Files/raw (2 to 3 min first time)
 	uv run food-inflation ingest
 
-test:  ## Run the test suite (offline)
+pipeline:  ## Build bronze, silver and gold Delta tables plus the forecast with local Spark
+	uv run food-inflation pipeline
+
+test:  ## Run the test suite (offline; Spark tests need Java 17+)
 	uv run pytest
 
 test-live:  ## Check the two live data sources still respond in the expected format
